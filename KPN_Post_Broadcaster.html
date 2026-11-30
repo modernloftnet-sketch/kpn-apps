@@ -612,5 +612,162 @@ applyFormat();
 loadPages();
 loadHistory();
 </script>
+<!-- ════════════════════════════════════════════════════════════════
+     ตั้งหน้าปกวิดีโอ / Reels
+     วางบล็อกนี้ "ก่อนบรรทัด </body>" ของ KPN_Post_Broadcaster.html
+     ไม่ต้องแก้โค้ดเดิมแม้แต่บรรทัดเดียว
+     ════════════════════════════════════════════════════════════════ -->
+<style>
+  #coverCard{border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px;
+    background:#fffdf8;display:none}
+  #coverCard .hd{font-family:'Kanit';font-weight:600;font-size:14px;color:var(--navy);
+    display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  #coverCard .sb{font-size:12.5px;color:var(--muted);margin-bottom:12px}
+  #cvStage{display:flex;gap:14px;flex-wrap:wrap}
+  #cvVid{width:150px;height:200px;object-fit:cover;border-radius:11px;background:#000;flex:none}
+  #cvRight{flex:1;min-width:210px}
+  #cvSeek{width:100%;margin:10px 0 4px;accent-color:var(--gold)}
+  #cvTime{font-size:12px;color:var(--muted);font-family:'Kanit'}
+  .cvbtns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .cvbtns button{flex:1;min-width:130px;border:1px solid var(--line);background:#fff;
+    color:var(--navy);border-radius:10px;padding:10px;font-family:'Kanit';font-weight:500;
+    font-size:13px;cursor:pointer;transition:.15s}
+  .cvbtns button:hover{border-color:var(--gold);background:#fffaf0}
+  .cvbtns button.pick{background:var(--navy);color:#fff;border-color:var(--navy)}
+  #cvOut{display:none;align-items:center;gap:12px;margin-top:14px;padding-top:14px;
+    border-top:1px dashed var(--line)}
+  #cvImg{width:80px;height:107px;object-fit:cover;border-radius:9px;border:1px solid var(--line);
+    background:#000;flex:none}
+  #cvMeta{flex:1;min-width:0;font-size:12.5px;color:var(--muted)}
+  #cvMeta b{display:block;font-family:'Kanit';font-size:13.5px;color:var(--ok)}
+  #cvClear{border:1px solid #f3c6c6;background:var(--badbg);color:var(--bad);border-radius:9px;
+    padding:8px 12px;font-family:'Kanit';font-weight:500;font-size:12.5px;cursor:pointer;flex:none}
+  #cvNone{font-size:12.5px;color:var(--muted);margin-top:12px;padding-top:12px;
+    border-top:1px dashed var(--line)}
+</style>
+
+<div id="coverCardHolder"></div>
+
+<script>
+(function(){
+  // ───────── สร้างกล่องตั้งหน้าปก แล้วแทรกต่อจากรูปตัวอย่างสื่อ ─────────
+  const card = document.createElement("div");
+  card.id = "coverCard";
+  card.innerHTML = `
+    <div class="hd">🖼️ หน้าปกวิดีโอ <span style="font-weight:400;font-size:12px;color:var(--muted)">(ไม่ใส่ก็ได้)</span></div>
+    <div class="sb">เลื่อนหาจังหวะที่สวยที่สุดในคลิป แล้วกดจับภาพ — หรือจะอัปโหลดรูปที่ทำไว้เองก็ได้</div>
+    <div id="cvStage">
+      <video id="cvVid" muted playsinline preload="metadata"></video>
+      <div id="cvRight">
+        <input type="range" id="cvSeek" min="0" max="1000" value="0">
+        <div id="cvTime">0.0 / 0.0 วินาที</div>
+        <div class="cvbtns">
+          <button type="button" class="pick" id="cvGrab">📷 จับภาพนี้เป็นหน้าปก</button>
+          <button type="button" id="cvUp">📁 อัปโหลดรูปเอง</button>
+        </div>
+        <input type="file" id="cvFile" accept="image/*" style="display:none">
+      </div>
+    </div>
+    <div id="cvOut">
+      <img id="cvImg" alt="หน้าปกที่เลือก">
+      <div id="cvMeta"><b>✓ ตั้งหน้าปกแล้ว</b><span id="cvSize"></span></div>
+      <button type="button" id="cvClear">เอาออก</button>
+    </div>
+    <div id="cvNone">ยังไม่ได้ตั้งหน้าปก — เฟซบุ๊กจะเลือกเฟรมให้เองอัตโนมัติ</div>`;
+  document.getElementById("thumbs").insertAdjacentElement("afterend", card);
+
+  const el = id => document.getElementById(id);
+  let coverBlob = null, coverFrom = "";
+
+  // ───────── แสดง/ซ่อนตามรูปแบบโพสต์ ─────────
+  // โชว์เฉพาะ ฟีด·วิดีโอ กับ Reels — Story เฟซบุ๊กไม่ให้ตั้งหน้าปก
+  function canCover(){ return format === "feed_video" || format === "reels"; }
+
+  function syncCover(){
+    const show = canCover() && files.length === 1;
+    card.style.display = show ? "block" : "none";
+    if(!show){ clearCover(); return; }
+    const v = el("cvVid");
+    if(v.dataset.src !== files[0].url){
+      v.dataset.src = files[0].url;
+      v.src = files[0].url;
+      v.onloadedmetadata = ()=>{ v.currentTime = Math.min(1, v.duration/3); updTime(); };
+    }
+  }
+  function updTime(){
+    const v = el("cvVid"); if(!v.duration) return;
+    el("cvTime").textContent = v.currentTime.toFixed(1) + " / " + v.duration.toFixed(1) + " วินาที";
+    el("cvSeek").value = Math.round(v.currentTime / v.duration * 1000);
+  }
+  el("cvSeek").addEventListener("input", e=>{
+    const v = el("cvVid"); if(!v.duration) return;
+    v.currentTime = v.duration * (e.target.value/1000);
+  });
+  el("cvVid").addEventListener("seeked", updTime);
+
+  // ───────── จับภาพจากเฟรมที่เลือก ─────────
+  el("cvGrab").addEventListener("click", ()=>{
+    const v = el("cvVid");
+    if(!v.videoWidth){ toast("คลิปยังโหลดไม่เสร็จ รอสักครู่"); return; }
+    const c = document.createElement("canvas");
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    c.toBlob(b=>{
+      if(!b){ toast("จับภาพไม่สำเร็จ"); return; }
+      setCover(b, "จับจากวินาทีที่ " + v.currentTime.toFixed(1));
+    }, "image/jpeg", 0.92);
+  });
+
+  // ───────── อัปโหลดรูปเอง ─────────
+  el("cvUp").addEventListener("click", ()=> el("cvFile").click());
+  el("cvFile").addEventListener("change", e=>{
+    const f = e.target.files[0]; e.target.value = "";
+    if(!f) return;
+    if(f.size > 10*1024*1024){ toast("รูปหน้าปกต้องไม่เกิน 10MB"); return; }
+    setCover(f, "อัปโหลดเอง · " + f.name);
+  });
+
+  function setCover(blob, from){
+    coverBlob = blob; coverFrom = from;
+    el("cvImg").src = URL.createObjectURL(blob);
+    el("cvSize").textContent = from + " · " + Math.round(blob.size/1024) + " KB";
+    el("cvOut").style.display = "flex";
+    el("cvNone").style.display = "none";
+    toast("ตั้งหน้าปกแล้ว");
+  }
+  function clearCover(){
+    coverBlob = null; coverFrom = "";
+    el("cvOut").style.display = "none";
+    el("cvNone").style.display = "block";
+  }
+  el("cvClear").addEventListener("click", clearCover);
+
+  // ───────── เกาะกับโค้ดเดิม โดยไม่แก้โค้ดเดิม ─────────
+  const _renderThumbs = renderThumbs;
+  renderThumbs = function(){ _renderThumbs.apply(this, arguments); syncCover(); };
+
+  const _applyFormat = applyFormat;
+  applyFormat = function(){ _applyFormat.apply(this, arguments); syncCover(); };
+
+  // อัปโหลดรูปหน้าปกขึ้น Storage แล้วแนบ cover_url ไปกับโพสต์
+  const _createPostRow = createPostRow;
+  createPostRow = async function(caption, media){
+    let extra = {};
+    if(coverBlob && canCover()){
+      try{
+        const f = new File([coverBlob], "cover.jpg", { type: coverBlob.type || "image/jpeg" });
+        extra.cover_url = await uploadFile(f, "cover");
+      }catch(e){
+        // อัปหน้าปกไม่ขึ้น → ยังโพสต์ต่อได้ตามปกติ แค่ไม่มีหน้าปก
+        toast("อัปโหลดหน้าปกไม่สำเร็จ — โพสต์ต่อโดยไม่ตั้งหน้าปก");
+      }
+    }
+    return _createPostRow(caption, Object.assign({}, media, extra));
+  };
+
+  syncCover();
+})();
+</script>
+
 </body>
 </html>
