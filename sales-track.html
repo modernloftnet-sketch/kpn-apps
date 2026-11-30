@@ -239,6 +239,7 @@ const LEAD=[
  ['n_lost','ไม่สนใจแล้ว','#F2F4F7','#8793A8',0,''],
 ];
 const DEAL=[
+ ['d0','รอวัดหน้างาน','#E0F3EE','#107B65',2,'ประสานสาขาและยืนยันวันวัดหน้างาน'],
  ['d1','ส่งฝ่ายออกแบบ','#EFEBFA','#6B5BC4',2,'ตามแบบจากฝ่ายออกแบบ'],
  ['d2','ส่งแบบให้ลูกค้า','#E7EEFC','#2E5CC9',2,'ตามคำตอบว่าลูกค้าโอเคกับแบบไหม'],
  ['d3','เสนอราคา','#FDF1DD','#B4690E',2,'ตามคำตอบเรื่องราคา'],
@@ -561,17 +562,18 @@ async function save(){
 
 async function convert(){
   const r=cur(); if(!r) return;
-  if(!confirm(`ย้าย "${r.name}" เป็นลูกค้า?\n\nขั้นงานจะเริ่มที่ "ส่งฝ่ายออกแบบ"\nประวัติการคุยทั้งหมดยังอยู่ครบ`)) return;
-  const body={conversation_id:r.id,kind:'deal',stage:'d1',
+  if(!confirm(`ย้าย "${r.name}" เป็นลูกค้า?\n\nขั้นงานจะเริ่มที่ "รอวัดหน้างาน"\nประวัติการคุยทั้งหมดยังอยู่ครบ`)) return;
+  const first=DEAL[0];
+  const body={conversation_id:r.id,kind:'deal',stage:first[0],
     owner:$('dOwn').value||ME.name, owner_email:ME.email,
     customer_name:$('dName').value.trim(), branch:$('dBr').value.trim(), source:$('dSrc').value,
-    next_todo:'ตามแบบจากฝ่ายออกแบบ', due_date:ymd(2),
+    next_todo:first[5], due_date:first[4]?ymd(first[4]):null,
     converted_at:new Date().toISOString(), updated_by:ME.name};
   try{
     await api('tb_sales_deals?on_conflict=conversation_id',{method:'POST',
       headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
     await api('tb_sales_log',{method:'POST',headers:{Prefer:'return=minimal'},
-      body:JSON.stringify({conversation_id:r.id,actor:ME.name,action:'convert',detail:'จ่ายมัดจำวัดหน้างาน → ย้ายเป็นลูกค้า'})});
+      body:JSON.stringify({conversation_id:r.id,actor:ME.name,action:'convert',detail:'จ่ายมัดจำวัดหน้างาน → ย้ายเป็นลูกค้า · '+first[1]})});
     DEALS[r.id]={...(DEALS[r.id]||{}),...body}; merge(); track('deal'); close_();
   }catch(e){ alert('ย้ายไม่สำเร็จ\n'+e.message); }
 }
