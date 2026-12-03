@@ -225,8 +225,10 @@ const SB_URL='https://kgjymqajwkhymqcofkhn.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtnanltcWFqd2toeW1xY29ma2huIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQyMDk5NzYsImV4cCI6MjA4OTc4NTk3Nn0._pJLKKt9lGzX7TGs8PxyO5CLdabTXBObk0OeDkxK0hE';
 const LINE_PAGE='line_thebuilt';
 const INBOX_URL='https://modernloftnet-sketch.github.io/kpn-apps/KPN_Inbox_Dashboard.html';
-// ✏️ แก้รายชื่อพนักงานขายตรงนี้
+// ทีมขายส่วนกลาง — ขึ้นบนสุดของดรอปดาวน์เสมอ
 const SALES=['จอย','เบน','ฟาง','อุ้ม','แก้ม'];
+// บัญชีระบบ ไม่ใช่คน — ไม่ต้องขึ้นในดรอปดาวน์
+const NOT_PEOPLE=['Meta Reviewer','ผู้ดูแลระบบ'];
 
 /* ══════════ ขั้นงาน ══════════
    [รหัส, ชื่อ, สีพื้น, สีอักษร, +กี่วัน (0=กรอกเอง), ข้อความที่เติมให้] */
@@ -300,7 +302,7 @@ async function api(path,opt){
 }
 
 /* ══════════ data ══════════ */
-let CONV=[], DEALS={}, AI={}, R=[], K='deal', F='', V='t', CUR=null;
+let CONV=[], DEALS={}, AI={}, R=[], PEOPLE=[], K='deal', F='', V='t', CUR=null;
 const D=s=>new Date(s);
 const today0=()=>{const d=new Date();d.setHours(0,0,0,0);return d;};
 const daysTo=s=>s?Math.round((D(s+'T00:00:00')-today0())/864e5):null;
@@ -322,8 +324,22 @@ async function loadData(){
     (dl||[]).forEach(d=>DEALS[d.conversation_id]=d);
     (ai||[]).forEach(a=>AI[a.conversation_id]=a);
     merge();
-    $('live').textContent='เชื่อมต่ออยู่ · '+R.length+' ราย';
+    $('live').textContent='เชื่อมต่ออยู่ · '+R.length+' ราย'+(PEOPLE.length?' · '+PEOPLE.length+' คน':'');
   }catch(e){ $('live').textContent='⚠️ โหลดข้อมูลไม่ได้'; }
+}
+
+// รายชื่อพนักงานจริงจากตาราง app_users — เพิ่มคนใหม่ในระบบแล้วชื่อขึ้นเอง
+async function loadPeople(){
+  try{
+    const us=await api('app_users?select=display_name&order=display_name.asc');
+    const seen=new Set();
+    PEOPLE=(us||[])
+      .map(u=>String(u.display_name||'').trim())
+      .filter(Boolean)
+      .filter(n=>!n.includes('@'))
+      .filter(n=>!NOT_PEOPLE.includes(n))
+      .filter(n=>(seen.has(n)?false:(seen.add(n),true)));
+  }catch(e){ PEOPLE=[]; }
 }
 
 function merge(){
@@ -353,7 +369,10 @@ function merge(){
 
 /* ══════════ ui ══════════ */
 function ownList(){
-  const s=new Set(SALES); R.forEach(r=>r.owner&&s.add(r.owner)); if(ME.name) s.add(ME.name);
+  const s=new Set(SALES);              // ทีมขายส่วนกลางขึ้นก่อน
+  PEOPLE.forEach(p=>s.add(p));         // ตามด้วยพนักงานทุกคนในระบบ
+  R.forEach(r=>r.owner&&s.add(r.owner));
+  if(ME.name) s.add(ME.name);
   return [...s];
 }
 function track(k){
@@ -631,13 +650,15 @@ async function boot(){
   $('me').textContent=ME.name;
   $('role').textContent=ME.role==='supervisor'?'ผู้ดูแลระบบ':ME.role==='manager'?'หัวหน้า':'พนักงานขาย';
   $('lk').style.display='none';
+  await loadPeople();
   await loadData();
   // เปิดแท็บที่มีข้อมูลก่อน — วันแรกยังไม่มีใครถูกย้ายเป็นลูกค้า
   track(R.some(r=>r.kind==='deal')?'deal':'lead');
-  setInterval(async()=>{ await loadData(); kpis(); draw(); }, 180000);
+  setInterval(async()=>{ await loadPeople(); await loadData(); kpis(); draw(); }, 180000);
 }
 (async()=>{ if(S?.token){ if(S.exp && Date.now()/1000>S.exp-90){ if(!(await refresh())){ localStorage.removeItem(LSK); return; } } boot(); } })();
 $('lp').addEventListener('keydown',e=>{ if(e.key==='Enter') login(); });
 </script>
+
 </body>
 </html>
