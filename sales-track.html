@@ -44,9 +44,10 @@ header{background:#101729;color:#fff;padding:13px 22px;display:flex;align-items:
 .kpi.ai{border-left-color:var(--ai)}.kpi.ai .v{color:var(--ai)}
 .bar{background:var(--card);border:1px solid var(--line);border-radius:12px 12px 0 0;border-bottom:0;padding:11px 15px;display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 .bar h2{font-size:15px;margin-right:4px}
-input[type=text],input[type=date],input[type=number],input[type=email],input[type=password],select{font-family:inherit;font-size:13px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink)}
+input[type=text],input[type=date],input[type=number],input[type=email],input[type=password],select,textarea{font-family:inherit;font-size:13px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink)}
 input[type=text]{min-width:190px}
-input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+textarea{width:100%;min-height:76px;resize:vertical;line-height:1.55}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
 .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-left:auto}
 .seg button{font-family:inherit;font-size:12.5px;font-weight:600;padding:8px 15px;border:0;background:#fff;color:var(--ink2);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--accent);color:#fff}
@@ -66,6 +67,8 @@ tbody tr{cursor:pointer}tbody tr:hover{background:#F7F9FC}
 .due-late{color:var(--late)}.due-today{color:var(--today)}.due-ok{color:var(--ink3);font-weight:400}
 .msg{font-size:12.5px;color:var(--ink2);max-width:270px}
 .msg small{display:block;font-size:11px;color:var(--ink3);margin-top:2px}
+.memo{display:block;font-weight:400;font-size:11.5px;color:#9A6512;background:#FFF8E8;border-radius:6px;padding:3px 7px;margin-top:4px;max-width:240px;
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .flag{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;margin-left:5px}
 .f-reply{background:var(--accent-soft);color:var(--accent)}
 .f-quiet{background:#EFEBFA;color:var(--quiet)}
@@ -105,6 +108,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bott
 .aibtn .n{background:#fff;color:var(--ink2);border:1px solid var(--line)}
 .auto{font-size:11.5px;color:var(--ok);font-weight:600;margin-top:5px;display:none}
 .auto.on{display:block}
+.hint{font-size:11.5px;color:var(--ink3);margin-top:4px}
 /* login */
 #lk{position:fixed;inset:0;background:#101729;display:grid;place-items:center;z-index:99}
 .lbox{background:#fff;border-radius:16px;padding:30px;width:330px}
@@ -146,7 +150,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bott
 
   <div class="bar">
     <h2 id="ttl">รายชื่อลูกค้า</h2>
-    <input type="text" id="q" placeholder="🔍 ค้นชื่อ / ข้อความ" oninput="draw()">
+    <input type="text" id="q" placeholder="🔍 ค้นชื่อ / ข้อความ / หมายเหตุ" oninput="draw()">
     <select id="own" onchange="draw()"></select>
     <select id="stg" onchange="draw()"></select>
     <select id="src" onchange="draw()">
@@ -202,6 +206,10 @@ label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bott
     <div style="margin-top:9px"><label>ช่องทางที่มา</label>
       <select id="dSrc" style="width:100%"><option value="">— ยังไม่ระบุ —</option>
         <option>เว็บไซต์</option><option>เพจสาขา</option><option>บอกต่อ</option><option>อื่นๆ</option></select></div>
+
+    <div class="sect">📝 หมายเหตุ</div>
+    <textarea id="dMemo" placeholder="เช่น ลูกค้าขอใช้ไม้สีเข้ม · ต่อรองเหลือ 180,000 · ติดต่อได้หลัง 18.00 น. · บ้านอยู่ซอยลึก รถใหญ่เข้าไม่ได้"></textarea>
+    <div class="hint" id="dMemoBy"></div>
 
     <button class="btn btn-p" id="dSave" onclick="save()">💾 บันทึก</button>
     <button class="btn btn-w" id="dWin" style="display:none" onclick="convert()">✅ จ่ายมัดจำวัดหน้างานแล้ว → ย้ายเป็นลูกค้า</button>
@@ -354,6 +362,7 @@ function merge(){
       stage:d.stage||'n_new',
       owner:d.owner||'',
       todo:d.next_todo||'',
+      memo:d.note||'',
       due:d.due_date||null,
       val:Number(d.deal_value||0),
       msg:c.last_message||'',
@@ -362,6 +371,7 @@ function merge(){
       quiet:daysSince(c.last_message_at),
       ai:AI[c.conversation_id]||null,
       saved:!!DEALS[c.conversation_id],
+      by:d.updated_by||'', at:d.updated_at||null,
       closed:!!d.closed_at, closedAt:d.closed_at||null,
     };
   });
@@ -437,7 +447,7 @@ function match(r){
   if(K==='done'){ if(!r.closed) return false; }
   else { if(r.closed||r.kind!==K) return false; }
   const q=$('q').value.trim(), o=$('own').value, s=$('stg').value, sc=$('src').value, d=daysTo(r.due);
-  if(q && !(r.name.includes(q)||r.msg.includes(q))) return false;
+  if(q && !(r.name.includes(q)||r.msg.includes(q)||r.memo.includes(q))) return false;
   if(o==='__none'){ if(r.owner) return false; } else if(o && r.owner!==o) return false;
   if(s && r.stage!==s) return false;
   if(sc && r.src!==sc) return false;
@@ -467,7 +477,8 @@ function draw(){
       <td><span class="stage" style="background:${s[2]};color:${s[3]}">${s[1]}</span></td>
       <td>${r.owner?`<span class="av">${esc(r.owner[0])}</span><span style="font-size:12.5px">${esc(r.owner)}</span>`
         :'<span style="color:var(--late);font-size:12.5px;font-weight:600">ยังไม่มีผู้ดูแล</span>'}</td>
-      <td class="todo">${esc(r.todo||'—')}<small class="${dc}">${dt}</small></td>
+      <td class="todo">${esc(r.todo||'—')}<small class="${dc}">${dt}</small>
+        ${r.memo?`<span class="memo" title="${esc(r.memo)}">📝 ${esc(r.memo)}</span>`:''}</td>
       <td class="msg">${esc((r.msg||'').slice(0,60))}<small>${r.quiet?('เงียบมา '+r.quiet+' วัน'):'วันนี้'}
         ${r.unread?'<span class="flag f-reply">ยังไม่อ่าน</span>':''}
         ${r.quiet>=3?'<span class="flag f-quiet">เงียบ</span>':''}
@@ -481,7 +492,8 @@ function draw(){
       ${s[1]}<span>${c.length}</span></h3>
       ${c.map(r=>{const [dt,dc]=dueTxt(daysTo(r.due));return `<div class="cardi" onclick="open_('${esc(r.id)}')">
         <b>${esc(r.name)}</b><div class="ln">${esc(r.todo||'—')}</div>
-        <div class="ln ${dc}" style="font-weight:600">${dt} · ${esc(r.owner||'ยังไม่มีผู้ดูแล')}</div></div>`;}).join('')
+        <div class="ln ${dc}" style="font-weight:600">${dt} · ${esc(r.owner||'ยังไม่มีผู้ดูแล')}</div>
+        ${r.memo?`<div class="ln" style="color:#9A6512">📝 ${esc(r.memo.slice(0,40))}</div>`:''}</div>`;}).join('')
       ||'<div class="ln" style="color:#9AA5B8;padding:5px 2px">—</div>'}</div>`;
   }).join('');
 }
@@ -509,6 +521,11 @@ async function open_(id){
   $('dOwn').value=r.owner||'';
   $('dTodo').value=r.todo; $('dDue').value=r.due||''; $('dVal').value=r.val||'';
   $('dName').value=r.name; $('dBr').value=r.branch; $('dSrc').value=r.src||'';
+  $('dMemo').value=r.memo||'';
+  $('dMemoBy').textContent = r.memo && r.by
+    ? 'แก้ล่าสุดโดย '+r.by+(r.at?' · '+new Date(r.at).toLocaleDateString('th-TH',{day:'numeric',month:'short'}):'')
+    : 'ทุกคนที่เปิดเคสนี้จะเห็นหมายเหตุเดียวกัน';
+  $('dMemo').disabled = !!r.closed;
   $('dAuto').classList.remove('on');
   $('dWin').style.display=(!r.closed&&r.kind==='lead')?'':'none';
   $('dBack').style.display=(!r.closed&&r.kind==='deal')?'':'none';
@@ -566,15 +583,21 @@ async function save(){
     owner:$('dOwn').value, owner_email:ME.email,
     customer_name:$('dName').value.trim(), branch:$('dBr').value.trim(), source:$('dSrc').value,
     next_todo:$('dTodo').value.trim(), due_date:$('dDue').value||null,
+    note:$('dMemo').value.trim(),
     deal_value:Number($('dVal').value||0), updated_by:ME.name
   };
+  const memoChanged=(r.memo||'')!==body.note;
   try{
     await api('tb_sales_deals?on_conflict=conversation_id',{method:'POST',
       headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
-    const detail = was!==now ? `เปลี่ยนขั้นงาน: ${was||'—'} → ${now}` : `อัปเดต: ${body.next_todo||'—'}`;
+    const detail = was!==now ? `เปลี่ยนขั้นงาน: ${was||'—'} → ${now}`
+                 : memoChanged ? `แก้หมายเหตุ: ${(body.note||'(ลบหมายเหตุ)').slice(0,60)}`
+                 : `อัปเดต: ${body.next_todo||'—'}`;
     await api('tb_sales_log',{method:'POST',headers:{Prefer:'return=minimal'},
-      body:JSON.stringify({conversation_id:r.id,actor:ME.name,action:was!==now?'stage':'todo',detail})});
-    DEALS[r.id]={...(DEALS[r.id]||{}),...body}; merge(); kpis(); draw(); close_();
+      body:JSON.stringify({conversation_id:r.id,actor:ME.name,
+        action:was!==now?'stage':memoChanged?'note':'todo',detail})});
+    DEALS[r.id]={...(DEALS[r.id]||{}),...body,updated_at:new Date().toISOString()};
+    merge(); kpis(); draw(); close_();
   }catch(e){ alert('บันทึกไม่สำเร็จ\n'+e.message); }
   b.disabled=false; b.textContent='💾 บันทึก';
 }
@@ -587,6 +610,7 @@ async function convert(){
     owner:$('dOwn').value||ME.name, owner_email:ME.email,
     customer_name:$('dName').value.trim(), branch:$('dBr').value.trim(), source:$('dSrc').value,
     next_todo:first[5], due_date:first[4]?ymd(first[4]):null,
+    note:$('dMemo').value.trim(),
     converted_at:new Date().toISOString(), updated_by:ME.name};
   try{
     await api('tb_sales_deals?on_conflict=conversation_id',{method:'POST',
@@ -617,7 +641,7 @@ async function closeJob(){
   const what = r.kind==='deal' ? 'จบงาน (เก็บเงินครบแล้ว)' : 'ปิดเคส (ไม่สนใจแล้ว)';
   if(!confirm(`${what}\n\n"${r.name}"\n\nจะย้ายไปแท็บ "จบแล้ว"\nข้อมูลและประวัติยังอยู่ครบ เปิดกลับมาได้ตลอด`)) return;
   const body={conversation_id:r.id,kind:r.kind,closed_at:new Date().toISOString(),
-              next_todo:'',due_date:null,updated_by:ME.name};
+              next_todo:'',due_date:null,note:$('dMemo').value.trim(),updated_by:ME.name};
   if(r.kind==='lead') body.stage='n_lost';
   try{
     await api('tb_sales_deals?on_conflict=conversation_id',{method:'POST',
@@ -654,7 +678,10 @@ async function boot(){
   await loadData();
   // เปิดแท็บที่มีข้อมูลก่อน — วันแรกยังไม่มีใครถูกย้ายเป็นลูกค้า
   track(R.some(r=>r.kind==='deal')?'deal':'lead');
-  setInterval(async()=>{ await loadPeople(); await loadData(); kpis(); draw(); }, 180000);
+  setInterval(async()=>{
+    if($('ov').classList.contains('on')) return;   // กำลังพิมพ์หมายเหตุอยู่ ห้ามรีเฟรชทับ
+    await loadPeople(); await loadData(); kpis(); draw();
+  }, 180000);
 }
 (async()=>{ if(S?.token){ if(S.exp && Date.now()/1000>S.exp-90){ if(!(await refresh())){ localStorage.removeItem(LSK); return; } } boot(); } })();
 $('lp').addEventListener('keydown',e=>{ if(e.key==='Enter') login(); });
