@@ -20,6 +20,7 @@ header{background:#101729;color:#fff;padding:13px 22px;display:flex;align-items:
 .sp{flex:1}
 .who{font-size:12.5px;color:#C3CDE2;display:flex;align-items:center;gap:9px}.who b{color:#fff}
 .pillw{background:#273354;border-radius:20px;padding:3px 11px;font-size:11.5px}
+.pillw.boss{background:#3B4BC8;color:#fff}
 .lo{border:0;background:#273354;color:#C3CDE2;border-radius:16px;padding:5px 12px;font-size:12px;cursor:pointer;font-family:inherit}
 .live{font-size:11.5px;background:#1C2A46;border-radius:16px;padding:4px 11px;color:#9FEFC8}
 .wrap{max-width:1560px;margin:0 auto;padding:18px 22px 60px}
@@ -32,6 +33,8 @@ header{background:#101729;color:#fff;padding:13px 22px;display:flex;align-items:
 .tr.deal .n{color:var(--ok)}.tr.lead .n{color:var(--accent)}
 .tr.done .n{color:var(--ink3)}
 .tr.done[aria-pressed=true]{border-color:var(--ink3);box-shadow:0 0 0 1px var(--ink3)}
+.tr.bin .n{color:var(--late)}
+.tr.bin[aria-pressed=true]{border-color:var(--late);box-shadow:0 0 0 1px var(--late)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(162px,1fr));gap:11px;margin-bottom:16px}
 .kpi{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:13px 15px;cursor:pointer}
 .kpi:hover{transform:translateY(-2px)}.kpi.on{outline:2px solid var(--accent);outline-offset:-1px}
@@ -96,6 +99,7 @@ label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bott
 .btn{font-family:inherit;font-size:13.5px;font-weight:700;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink2);cursor:pointer;width:100%;margin-top:9px}
 .btn-p{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn-w{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn-d{border-color:#EBC2BC;color:var(--late);font-size:12.5px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .note{background:#FFF8E8;border:1px solid #F2E2BC;border-radius:10px;padding:11px 13px;font-size:12.5px;color:#7A5410;margin-top:15px}
 .chat{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:12.5px}
@@ -109,6 +113,8 @@ label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bott
 .auto{font-size:11.5px;color:var(--ok);font-weight:600;margin-top:5px;display:none}
 .auto.on{display:block}
 .hint{font-size:11.5px;color:var(--ink3);margin-top:4px}
+.binbar{background:#FDECEC;border:1px solid #F2C9C4;border-radius:10px;padding:10px 13px;font-size:12.5px;color:#8E2B20;margin-bottom:12px;display:none}
+.binbar.on{display:block}
 /* login */
 #lk{position:fixed;inset:0;background:#101729;display:grid;place-items:center;z-index:99}
 .lbox{background:#fff;border-radius:16px;padding:30px;width:330px}
@@ -144,7 +150,12 @@ label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bott
       <div class="n" id="nL">–</div><div><b>👀 ผู้สนใจ</b><small>ยังไม่ซื้อ</small></div></div>
     <div class="tr done" id="trX" aria-pressed="false" onclick="track('done')">
       <div class="n" id="nX">–</div><div><b>✅ จบแล้ว</b><small>ปิดงาน · เก็บเงินครบ</small></div></div>
+    <div class="tr bin" id="trB" aria-pressed="false" onclick="track('bin')" style="display:none">
+      <div class="n" id="nB">–</div><div><b>🗑️ ที่ลบไว้</b><small>ซ่อนจากทุกแท็บ · กู้คืนได้</small></div></div>
   </div>
+
+  <div class="binbar" id="binbar">🗑️ <b>รายชื่อที่ถูกลบออกจากแอป</b> — ข้อมูลและประวัติยังอยู่ครบในฐานข้อมูล
+    เปิดเคสแล้วกด "กู้คืน" เพื่อเอากลับมาได้ทุกเมื่อ</div>
 
   <div class="kpis" id="kp"></div>
 
@@ -216,6 +227,8 @@ label{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bott
     <button class="btn" id="dBack" style="display:none;font-size:12.5px;color:var(--ink3)" onclick="unconvert()">↩ กดผิด — ย้ายกลับเป็นผู้สนใจ</button>
     <button class="btn" id="dEnd" style="display:none;border-color:#CBD5E1" onclick="closeJob()">🏁 จบงาน — เก็บเงินครบแล้ว</button>
     <button class="btn" id="dOpen" style="display:none;border-color:#CBD5E1" onclick="reopen()">↩ เปิดงานนี้กลับมาใหม่</button>
+    <button class="btn btn-d" id="dDel" style="display:none" onclick="hideDeal()">🗑️ ลบลูกค้ารายนี้ออกจากแอป</button>
+    <button class="btn btn-w" id="dUndel" style="display:none" onclick="unhideDeal()">↩ กู้คืนลูกค้ารายนี้</button>
 
     <div class="sect">ข้อความล่าสุดในไลน์</div>
     <div class="chat" id="dChat"></div>
@@ -237,6 +250,10 @@ const INBOX_URL='https://modernloftnet-sketch.github.io/kpn-apps/KPN_Inbox_Dashb
 const SALES=['จอย','เบน','ฟาง','อุ้ม','แก้ม'];
 // บัญชีระบบ ไม่ใช่คน — ไม่ต้องขึ้นในดรอปดาวน์
 const NOT_PEOPLE=['Meta Reviewer','ผู้ดูแลระบบ'];
+
+/* ✏️ ผู้ดูแลระบบ — เห็นลูกค้าทุกคน แก้ไขได้ ลบได้
+   ชื่อต้องตรงกับ "ชื่อที่โชว์" ใน app_users เป๊ะๆ */
+const ADMINS=['จอย','เบน','ฟาง','korakot'];
 
 /* ══════════ ขั้นงาน ══════════
    [รหัส, ชื่อ, สีพื้น, สีอักษร, +กี่วัน (0=กรอกเอง), ข้อความที่เติมให้] */
@@ -271,6 +288,8 @@ try{ S=JSON.parse(localStorage.getItem(LSK)||'null'); }catch(e){}
 
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isAdmin=()=>ADMINS.includes(ME.name);
+const isHidden=r=>String(r.kind||'').startsWith('hidden_');
 
 async function login(){
   const e=$('le').value.trim().toLowerCase(), p=$('lp').value, b=$('lb'), x=$('lx');
@@ -332,7 +351,9 @@ async function loadData(){
     (dl||[]).forEach(d=>DEALS[d.conversation_id]=d);
     (ai||[]).forEach(a=>AI[a.conversation_id]=a);
     merge();
-    $('live').textContent='เชื่อมต่ออยู่ · '+R.length+' ราย'+(PEOPLE.length?' · '+PEOPLE.length+' คน':'');
+    $('live').textContent = isAdmin()
+      ? 'เชื่อมต่ออยู่ · '+R.length+' ราย'+(PEOPLE.length?' · '+PEOPLE.length+' คน':'')
+      : 'เชื่อมต่ออยู่ · งานของคุณ '+R.length+' ราย';
   }catch(e){ $('live').textContent='⚠️ โหลดข้อมูลไม่ได้'; }
 }
 
@@ -375,6 +396,8 @@ function merge(){
       closed:!!d.closed_at, closedAt:d.closed_at||null,
     };
   });
+  // พนักงานทั่วไปเห็นเฉพาะงานที่ตัวเองเป็นผู้ดูแล + ไม่เห็นรายการที่ถูกลบ
+  if(!isAdmin()) R=R.filter(r=>r.owner===ME.name && !isHidden(r));
 }
 
 /* ══════════ ui ══════════ */
@@ -388,14 +411,34 @@ function ownList(){
 function track(k){
   K=k; F='';
   $('trD').setAttribute('aria-pressed',k==='deal'); $('trL').setAttribute('aria-pressed',k==='lead');
-  $('trX').setAttribute('aria-pressed',k==='done');
-  $('ttl').textContent=k==='deal'?'รายชื่อลูกค้า':k==='lead'?'รายชื่อผู้สนใจ':'งานที่จบแล้ว';
+  $('trX').setAttribute('aria-pressed',k==='done'); $('trB').setAttribute('aria-pressed',k==='bin');
+  $('binbar').classList.toggle('on',k==='bin');
+  $('ttl').textContent=k==='deal'?'รายชื่อลูกค้า':k==='lead'?'รายชื่อผู้สนใจ'
+                      :k==='done'?'งานที่จบแล้ว':'รายชื่อที่ลบไว้';
   $('stg').innerHTML='<option value="">📊 ทุกขั้นงาน</option>'+
     (k==='deal'?DEAL:k==='lead'?LEAD:[...DEAL,...LEAD]).map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
   kpis(); draw();
 }
+function counters(){
+  $('nD').textContent=R.filter(r=>r.kind==='deal'&&!r.closed).length;
+  $('nL').textContent=R.filter(r=>r.kind==='lead'&&!r.closed).length;
+  $('nX').textContent=R.filter(r=>r.closed&&!isHidden(r)).length;
+  $('nB').textContent=R.filter(isHidden).length;
+}
 function kpis(){
-  const set=R.filter(r=> K==='done' ? r.closed : (!r.closed&&r.kind===K)), c=f=>set.filter(f).length;
+  if(K==='bin'){
+    const bin=R.filter(isHidden);
+    const cards=[['','🗑️ รายชื่อที่ลบไว้',bin.length,'ซ่อนจากทุกแท็บ'],
+      ['','↩ กู้คืนได้ทุกเมื่อ','100%','ข้อมูลไม่หายไปไหน'],
+      ['','🔒 ลบได้เฉพาะ','4 คน','จอย · เบน · ฟาง · korakot']];
+    counters();
+    $('kp').innerHTML=cards.map(c=>`<div class="kpi" data-f=""><div class="k">${c[1]}</div>
+      <div class="v">${c[2]}</div><div class="m">${c[3]}</div></div>`).join('');
+    const o=$('own'); const cb=o.value;
+    o.innerHTML='<option value="">👤 ทุกคน</option>'+ownList().map(n=>`<option>${esc(n)}</option>`).join('');
+    o.value=cb; return;
+  }
+  const set=R.filter(r=> K==='done' ? (r.closed&&!isHidden(r)) : (!r.closed&&r.kind===K)), c=f=>set.filter(f).length;
   const dd=r=>daysTo(r.due);
   if(K==='done'){
     const dealDone=set.filter(r=>r.kind==='deal');
@@ -405,9 +448,7 @@ function kpis(){
       ['','📄 มาจากเพจสาขา',dealDone.filter(r=>r.src==='เพจสาขา').length,'ปิดได้จากเพจ'],
       ['','🙋 มาจากบอกต่อ',dealDone.filter(r=>r.src==='บอกต่อ').length,'ลูกค้าแนะนำกันเอง'],
       ['','✕ เคสที่ไม่สนใจ',set.filter(r=>r.kind==='lead').length,'ผู้สนใจที่ปิดไป']];
-    $('nD').textContent=R.filter(r=>r.kind==='deal'&&!r.closed).length;
-    $('nL').textContent=R.filter(r=>r.kind==='lead'&&!r.closed).length;
-    $('nX').textContent=R.filter(r=>r.closed).length;
+    counters();
     $('kp').innerHTML=cards.map(c=>`<div class="kpi" data-f=""><div class="k">${c[1]}</div>
       <div class="v">${c[2]}</div><div class="m">${c[3]}</div></div>`).join('');
     const o=$('own'); const cu=o.value;
@@ -429,9 +470,7 @@ function kpis(){
     ['','🌐 มาจากเว็บไซต์',c(r=>r.src==='เว็บไซต์'),'ช่องทางที่ไม่ต้องจ่ายค่าโฆษณา'],
     ['','✅ ใกล้ปิดการขาย',c(r=>r.stage==='n_dep'||r.stage==='n_appt'),'นัดวัด / รอมัดจำ'],
   ];
-  $('nD').textContent=R.filter(r=>r.kind==='deal'&&!r.closed).length;
-  $('nL').textContent=R.filter(r=>r.kind==='lead'&&!r.closed).length;
-  $('nX').textContent=R.filter(r=>r.closed).length;
+  counters();
   $('kp').innerHTML=cards.map(c=>`<div class="kpi ${c[0]}" data-f="${c[0]}">
     <div class="k">${c[1]}</div><div class="v">${c[2]}</div><div class="m">${c[3]}</div></div>`).join('');
   $('kp').querySelectorAll('.kpi').forEach(k=>k.onclick=()=>{
@@ -444,7 +483,9 @@ function kpis(){
   o.value=cur;
 }
 function match(r){
-  if(K==='done'){ if(!r.closed) return false; }
+  if(K==='bin'){ if(!isHidden(r)) return false; }
+  else if(isHidden(r)) return false;
+  else if(K==='done'){ if(!r.closed) return false; }
   else { if(r.closed||r.kind!==K) return false; }
   const q=$('q').value.trim(), o=$('own').value, s=$('stg').value, sc=$('src').value, d=daysTo(r.due);
   if(q && !(r.name.includes(q)||r.msg.includes(q)||r.memo.includes(q))) return false;
@@ -453,7 +494,7 @@ function match(r){
   if(sc && r.src!==sc) return false;
   const ag=Number($('age').value||0);
   // ห้องที่เงียบนานเกินกำหนด ซ่อนไว้ก่อน — ยกเว้นห้องที่มีคนดูแลหรือเป็นลูกค้าแล้ว
-  if(ag && r.quiet>ag && !r.saved) return false;
+  if(ag && K!=='bin' && r.quiet>ag && !r.saved) return false;
   if(F==='late'  && !(d!==null&&d<0)) return false;
   if(F==='today' && d!==0) return false;
   if(F==='reply' && !r.unread) return false;
@@ -484,7 +525,7 @@ function draw(){
         ${r.quiet>=3?'<span class="flag f-quiet">เงียบ</span>':''}
         ${r.ai?'<span class="flag f-ai">🤖 AI</span>':''}</small></td>
       <td class="num" style="text-align:right">${baht(r.val)}</td></tr>`;
-  }).join('')||'<tr><td colspan="7" class="empty">ไม่มีรายการในเงื่อนไขนี้ 🎉</td></tr>';
+  }).join('')||`<tr><td colspan="7" class="empty">${K==='bin'?'ยังไม่มีรายชื่อที่ถูกลบ 👍':'ไม่มีรายการในเงื่อนไขนี้ 🎉'}</td></tr>`;
 
   $('bd').innerHTML=(K==='deal'?DEAL:K==='lead'?LEAD:[...DEAL,...LEAD]).map(s=>{
     const c=R.filter(r=>r.stage===s[0]&&match(r));
@@ -513,9 +554,11 @@ $('dStg').onchange=()=>{
 
 async function open_(id){
   CUR=id; const r=cur(); if(!r) return;
+  const hid=isHidden(r), base=hid?r.kind.slice(7):r.kind;
   $('dN').textContent=r.name;
-  $('dSub').textContent=(r.branch||'ยังไม่ระบุจังหวัด')+' · '+(r.kind==='deal'?'ลูกค้า':'ผู้สนใจ (ยังไม่ซื้อ)');
-  $('dStg').innerHTML=(r.kind==='deal'?DEAL:LEAD).map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
+  $('dSub').textContent=(r.branch||'ยังไม่ระบุจังหวัด')+' · '
+    +(hid?'🗑️ ถูกลบออกจากแอป':base==='deal'?'ลูกค้า':'ผู้สนใจ (ยังไม่ซื้อ)');
+  $('dStg').innerHTML=(base==='deal'?DEAL:LEAD).map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
   $('dStg').value=r.stage;
   $('dOwn').innerHTML='<option value="">— ยังไม่มีผู้ดูแล —</option>'+ownList().map(n=>`<option>${esc(n)}</option>`).join('');
   $('dOwn').value=r.owner||'';
@@ -525,21 +568,26 @@ async function open_(id){
   $('dMemoBy').textContent = r.memo && r.by
     ? 'แก้ล่าสุดโดย '+r.by+(r.at?' · '+new Date(r.at).toLocaleDateString('th-TH',{day:'numeric',month:'short'}):'')
     : 'ทุกคนที่เปิดเคสนี้จะเห็นหมายเหตุเดียวกัน';
-  $('dMemo').disabled = !!r.closed;
+  const locked = r.closed || hid;
+  $('dMemo').disabled=locked;
   $('dAuto').classList.remove('on');
-  $('dWin').style.display=(!r.closed&&r.kind==='lead')?'':'none';
-  $('dBack').style.display=(!r.closed&&r.kind==='deal')?'':'none';
-  $('dEnd').style.display=r.closed?'none':'';
-  $('dOpen').style.display=r.closed?'':'none';
-  $('dSave').style.display=r.closed?'none':'';
+  $('dWin').style.display =(!locked&&base==='lead')?'':'none';
+  $('dBack').style.display=(!locked&&base==='deal')?'':'none';
+  $('dEnd').style.display =(!locked)?'':'none';
+  $('dOpen').style.display=(r.closed&&!hid)?'':'none';
+  $('dSave').style.display=(!locked)?'':'none';
+  $('dDel').style.display  =(isAdmin()&&!hid)?'':'none';
+  $('dUndel').style.display=(isAdmin()&&hid)?'':'none';
   $('dLink').href=INBOX_URL;
-  if(r.ai){ $('dAi').style.display=''; $('dAiT').textContent='→ '+((SM[r.ai.stage]||['','?'])[1])+' · '+r.ai.todo;
+  if(r.ai&&!hid){ $('dAi').style.display=''; $('dAiT').textContent='→ '+((SM[r.ai.stage]||['','?'])[1])+' · '+r.ai.todo;
             $('dAiW').textContent='เหตุผล: '+r.ai.reason; } else $('dAi').style.display='none';
   $('dChat').innerHTML=`<p>${esc(r.msg||'(ไม่มีข้อความ)')}</p>
     <p style="color:var(--ink3);font-size:11.5px;margin-top:6px">${r.quiet?('เงียบมา '+r.quiet+' วัน'):'มีข้อความวันนี้'}</p>`;
   const d=daysTo(r.due);
-  $('dNote').innerHTML = r.quiet>=3
-    ? `💤 <b>เงียบมา ${r.quiet} วัน</b><br>`+(r.kind==='lead'
+  $('dNote').innerHTML = hid
+    ? `🗑️ <b>รายชื่อนี้ถูกลบออกจากแอป</b><br>ข้อมูลและประวัติยังอยู่ครบ กดปุ่ม "กู้คืน" เพื่อเอากลับมาได้`
+    : r.quiet>=3
+    ? `💤 <b>เงียบมา ${r.quiet} วัน</b><br>`+(base==='lead'
         ?'ผู้สนใจที่เงียบเกิน 7 วันแทบไม่กลับมา ควรโทรครั้งสุดท้ายแล้วตัดสินใจ'
         :'ลูกค้าจ่ายเงินแล้ว การเงียบนานผิดปกติ ควรโทรเช็กว่าติดอะไร')
     : (d!==null&&d<0) ? `🔴 <b>เลยกำหนดมา ${-d} วัน</b><br>ถ้าทำไม่ได้วันนี้ เลื่อนกำหนดใหม่ดีกว่าปล่อยค้าง`
@@ -574,31 +622,40 @@ async function decideAi(st){
   }catch(e){}
 }
 
+// เขียนลงฐานข้อมูล + ลงประวัติ แล้วรีเฟรชหน้าจอ
+async function push(body,action,detail,after){
+  await api('tb_sales_deals?on_conflict=conversation_id',{method:'POST',
+    headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
+  await api('tb_sales_log',{method:'POST',headers:{Prefer:'return=minimal'},
+    body:JSON.stringify({conversation_id:body.conversation_id,actor:ME.name,action,detail})});
+  DEALS[body.conversation_id]={...(DEALS[body.conversation_id]||{}),...body,updated_at:new Date().toISOString()};
+  merge(); if(after) after(); else { kpis(); draw(); }
+  close_();
+}
+
 async function save(){
   const r=cur(); if(!r) return;
   const b=$('dSave'); b.disabled=true; b.textContent='กำลังบันทึก…';
   const was=SM[r.stage]?SM[r.stage][1]:'', now=SM[$('dStg').value]?SM[$('dStg').value][1]:'';
+  const newOwner=$('dOwn').value;
+  if(!isAdmin() && newOwner!==ME.name &&
+     !confirm(`ย้ายงานนี้ให้ "${newOwner||'ยังไม่มีผู้ดูแล'}" ?\n\nหลังบันทึกแล้วคุณจะไม่เห็นลูกค้ารายนี้อีก\nเพราะคุณเห็นเฉพาะงานที่ตัวเองดูแล`)){
+    b.disabled=false; b.textContent='💾 บันทึก'; return;
+  }
   const body={
     conversation_id:r.id, kind:r.kind, stage:$('dStg').value,
-    owner:$('dOwn').value, owner_email:ME.email,
+    owner:newOwner, owner_email:ME.email,
     customer_name:$('dName').value.trim(), branch:$('dBr').value.trim(), source:$('dSrc').value,
     next_todo:$('dTodo').value.trim(), due_date:$('dDue').value||null,
     note:$('dMemo').value.trim(),
     deal_value:Number($('dVal').value||0), updated_by:ME.name
   };
   const memoChanged=(r.memo||'')!==body.note;
-  try{
-    await api('tb_sales_deals?on_conflict=conversation_id',{method:'POST',
-      headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
-    const detail = was!==now ? `เปลี่ยนขั้นงาน: ${was||'—'} → ${now}`
-                 : memoChanged ? `แก้หมายเหตุ: ${(body.note||'(ลบหมายเหตุ)').slice(0,60)}`
-                 : `อัปเดต: ${body.next_todo||'—'}`;
-    await api('tb_sales_log',{method:'POST',headers:{Prefer:'return=minimal'},
-      body:JSON.stringify({conversation_id:r.id,actor:ME.name,
-        action:was!==now?'stage':memoChanged?'note':'todo',detail})});
-    DEALS[r.id]={...(DEALS[r.id]||{}),...body,updated_at:new Date().toISOString()};
-    merge(); kpis(); draw(); close_();
-  }catch(e){ alert('บันทึกไม่สำเร็จ\n'+e.message); }
+  const detail = was!==now ? `เปลี่ยนขั้นงาน: ${was||'—'} → ${now}`
+               : memoChanged ? `แก้หมายเหตุ: ${(body.note||'(ลบหมายเหตุ)').slice(0,60)}`
+               : `อัปเดต: ${body.next_todo||'—'}`;
+  try{ await push(body, was!==now?'stage':memoChanged?'note':'todo', detail); }
+  catch(e){ alert('บันทึกไม่สำเร็จ\n'+e.message); }
   b.disabled=false; b.textContent='💾 บันทึก';
 }
 
@@ -612,13 +669,8 @@ async function convert(){
     next_todo:first[5], due_date:first[4]?ymd(first[4]):null,
     note:$('dMemo').value.trim(),
     converted_at:new Date().toISOString(), updated_by:ME.name};
-  try{
-    await api('tb_sales_deals?on_conflict=conversation_id',{method:'POST',
-      headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
-    await api('tb_sales_log',{method:'POST',headers:{Prefer:'return=minimal'},
-      body:JSON.stringify({conversation_id:r.id,actor:ME.name,action:'convert',detail:'จ่ายมัดจำวัดหน้างาน → ย้ายเป็นลูกค้า · '+first[1]})});
-    DEALS[r.id]={...(DEALS[r.id]||{}),...body}; merge(); track('deal'); close_();
-  }catch(e){ alert('ย้ายไม่สำเร็จ\n'+e.message); }
+  try{ await push(body,'convert','จ่ายมัดจำวัดหน้างาน → ย้ายเป็นลูกค้า · '+first[1],()=>track('deal')); }
+  catch(e){ alert('ย้ายไม่สำเร็จ\n'+e.message); }
 }
 
 // กดผิด — ย้ายกลับเป็นผู้สนใจ (เก็บประวัติไว้ ไม่ลบอะไร)
@@ -626,13 +678,8 @@ async function unconvert(){
   const r=cur(); if(!r) return;
   if(!confirm(`ย้าย "${r.name}" กลับเป็นผู้สนใจ?\n\nขั้นงานจะกลับไปที่ "กำลังให้ข้อมูล"\nประวัติทั้งหมดยังอยู่ครบ`)) return;
   const body={conversation_id:r.id,kind:'lead',stage:'n_info',converted_at:null,updated_by:ME.name};
-  try{
-    await api('tb_sales_deals?on_conflict=conversation_id',{method:'POST',
-      headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
-    await api('tb_sales_log',{method:'POST',headers:{Prefer:'return=minimal'},
-      body:JSON.stringify({conversation_id:r.id,actor:ME.name,action:'convert',detail:'ย้ายกลับเป็นผู้สนใจ'})});
-    DEALS[r.id]={...(DEALS[r.id]||{}),...body}; merge(); track('lead'); close_();
-  }catch(e){ alert('ย้ายกลับไม่สำเร็จ\n'+e.message); }
+  try{ await push(body,'convert','ย้ายกลับเป็นผู้สนใจ',()=>track('lead')); }
+  catch(e){ alert('ย้ายกลับไม่สำเร็จ\n'+e.message); }
 }
 
 // จบงาน — ย้ายออกจากรายชื่อที่กำลังเดิน แต่ไม่ลบอะไรทั้งสิ้น
@@ -643,25 +690,37 @@ async function closeJob(){
   const body={conversation_id:r.id,kind:r.kind,closed_at:new Date().toISOString(),
               next_todo:'',due_date:null,note:$('dMemo').value.trim(),updated_by:ME.name};
   if(r.kind==='lead') body.stage='n_lost';
-  try{
-    await api('tb_sales_deals?on_conflict=conversation_id',{method:'POST',
-      headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
-    await api('tb_sales_log',{method:'POST',headers:{Prefer:'return=minimal'},
-      body:JSON.stringify({conversation_id:r.id,actor:ME.name,action:'close',detail:what})});
-    DEALS[r.id]={...(DEALS[r.id]||{}),...body}; merge(); kpis(); draw(); close_();
-  }catch(e){ alert('ปิดงานไม่สำเร็จ\n'+e.message); }
+  try{ await push(body,'close',what); }
+  catch(e){ alert('ปิดงานไม่สำเร็จ\n'+e.message); }
 }
 async function reopen(){
   const r=cur(); if(!r) return;
   if(!confirm(`เปิดงานของ "${r.name}" กลับมาใหม่?`)) return;
   const body={conversation_id:r.id,closed_at:null,updated_by:ME.name};
-  try{
-    await api('tb_sales_deals?on_conflict=conversation_id',{method:'POST',
-      headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
-    await api('tb_sales_log',{method:'POST',headers:{Prefer:'return=minimal'},
-      body:JSON.stringify({conversation_id:r.id,actor:ME.name,action:'reopen',detail:'เปิดงานกลับมาใหม่'})});
-    DEALS[r.id]={...(DEALS[r.id]||{}),...body}; merge(); track(r.kind); close_();
-  }catch(e){ alert('เปิดไม่สำเร็จ\n'+e.message); }
+  try{ await push(body,'reopen','เปิดงานกลับมาใหม่',()=>track(r.kind)); }
+  catch(e){ alert('เปิดไม่สำเร็จ\n'+e.message); }
+}
+
+/* ══════════ ลบ / กู้คืน — เฉพาะผู้ดูแลระบบ ══════════ */
+async function hideDeal(){
+  const r=cur(); if(!r) return;
+  if(!isAdmin()){ alert('เฉพาะผู้ดูแลระบบเท่านั้นที่ลบได้'); return; }
+  if(isHidden(r)) return;
+  if(!confirm(`ลบ "${r.name}" ออกจากแอป?\n\n• หายจากทุกแท็บ ไม่มีใครเห็นอีก\n• ข้อมูลและประวัติยังอยู่ครบในฐานข้อมูล\n• กู้คืนได้ที่แท็บ "🗑️ ที่ลบไว้"\n• ห้องแชทในไลน์ไม่ได้รับผลกระทบ`)) return;
+  const body={conversation_id:r.id, kind:'hidden_'+(r.kind==='deal'?'deal':'lead'),
+              closed_at:null, updated_by:ME.name};
+  try{ await push(body,'hide','🗑️ ลบออกจากแอป'); }
+  catch(e){ alert('ลบไม่สำเร็จ\n'+e.message); }
+}
+async function unhideDeal(){
+  const r=cur(); if(!r) return;
+  if(!isAdmin()){ alert('เฉพาะผู้ดูแลระบบเท่านั้น'); return; }
+  if(!isHidden(r)) return;
+  const back=r.kind.slice(7);
+  if(!confirm(`กู้คืน "${r.name}" กลับมาใหม่?\n\nจะกลับไปอยู่ที่แท็บ "${back==='deal'?'ลูกค้า':'ผู้สนใจ'}"`)) return;
+  const body={conversation_id:r.id, kind:back, updated_by:ME.name};
+  try{ await push(body,'unhide','↩ กู้คืนกลับมาในแอป',()=>track(back)); }
+  catch(e){ alert('กู้คืนไม่สำเร็จ\n'+e.message); }
 }
 
 /* ══════════ boot ══════════ */
@@ -672,7 +731,10 @@ async function boot(){
     ME={name:(u&&u[0]?.display_name)||S.email, role:(u&&u[0]?.role)||'staff', email:S.email};
   }catch(e){ ME={name:S.email,role:'staff',email:S.email}; }
   $('me').textContent=ME.name;
-  $('role').textContent=ME.role==='supervisor'?'ผู้ดูแลระบบ':ME.role==='manager'?'หัวหน้า':'พนักงานขาย';
+  $('role').textContent=isAdmin()?'ผู้ดูแลระบบ':'พนักงานขาย';
+  $('role').classList.toggle('boss',isAdmin());
+  $('trB').style.display=isAdmin()?'':'none';     // ถังขยะเห็นเฉพาะผู้ดูแลระบบ
+  $('own').style.display=isAdmin()?'':'none';     // ตัวกรองผู้ดูแล ไม่จำเป็นถ้าเห็นแค่ของตัวเอง
   $('lk').style.display='none';
   await loadPeople();
   await loadData();
