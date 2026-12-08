@@ -5995,5 +5995,209 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+
+<!-- ═══════════ หน้าแรกสำหรับมือถือ: สรุปยอดขายตามสาขา ═══════════ -->
+<style>
+#page-mhome{display:none;}
+#page-mhome.active{display:block;}
+@media (min-width:769px){ #page-mhome.active{display:none !important;} }
+
+.mh-head{background:linear-gradient(135deg,var(--navy),var(--navy2));border-radius:16px;padding:16px 16px 14px;color:#fff;box-shadow:var(--shadow);}
+.mh-head .mh-when{font-size:11px;font-weight:700;color:var(--gold);letter-spacing:.6px;}
+.mh-head .mh-big{font-size:32px;font-weight:800;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums;}
+.mh-head .mh-sub{font-size:12px;color:rgba(255,255,255,.72);margin-top:5px;}
+.mh-pick{display:flex;gap:8px;margin-top:12px;}
+.mh-pick select{flex:1;border:none;border-radius:10px;padding:9px 10px;font-size:13px;font-weight:600;
+  font-family:'Sarabun',sans-serif;background:rgba(255,255,255,.14);color:#fff;appearance:none;}
+.mh-pick select option{color:#1a1a2e;}
+
+.mh-mini{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+.mh-mini>div{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:10px 12px;}
+@media (max-width:768px){
+  /* แถบบนให้โล่ง เหลือเฉพาะสิ่งที่จำเป็น */
+  #page-mhome.active ~ * .x-none{display:none;}
+  .topbar [onclick*="debugSchema"],
+  .topbar [onclick*="openApiKeyModal"]{display:none !important;}
+  #__whoBadge{font-size:10px !important;padding:3px 8px !important;margin-right:4px !important;}
+  .topbar-title{font-size:14px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw;}
+}
+.mh-mini .l{font-size:10px;font-weight:700;color:var(--gray);letter-spacing:.4px;}
+.mh-mini .v{font-size:17px;font-weight:800;color:var(--navy);margin-top:2px;font-variant-numeric:tabular-nums;}
+
+.mh-sect{font-size:12px;font-weight:800;color:var(--gray);letter-spacing:.6px;margin:18px 2px 8px;}
+
+.mh-row{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:9px;box-shadow:var(--shadow2);}
+.mh-top{display:flex;align-items:baseline;gap:9px;}
+.mh-rank{font-size:12px;font-weight:800;color:var(--gold);min-width:20px;}
+.mh-name{font-size:14px;font-weight:700;color:var(--text);flex:1;line-height:1.25;}
+.mh-amt{font-size:16px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.mh-meta{display:flex;justify-content:space-between;align-items:center;margin-top:7px;font-size:11px;color:var(--gray);}
+.mh-bar{height:6px;border-radius:4px;background:var(--cream2);margin-top:7px;overflow:hidden;}
+.mh-bar i{display:block;height:100%;border-radius:4px;background:var(--green);}
+.mh-bar i.mid{background:var(--orange);}
+.mh-bar i.low{background:var(--red);}
+.mh-pct{font-weight:800;font-variant-numeric:tabular-nums;}
+.mh-unpaid{color:var(--red);font-weight:700;}
+.mh-empty{text-align:center;color:var(--gray);padding:28px 10px;font-size:13px;}
+</style>
+<script>
+/* ═══ หน้าแรกมือถือ: สรุปยอดขายตามสาขา เดือนปัจจุบัน ═══ */
+(function(){
+  var TH_MONTH = ['','มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน',
+                  'กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  var isPhone = function(){ return window.innerWidth <= 768; };
+
+  /* ---- สร้างหน้า ---- */
+  function buildPage(){
+    if (document.getElementById('page-mhome')) return;
+    var host = document.getElementById('page-dashboard');
+    if (!host || !host.parentNode) return;
+    var el = document.createElement('div');
+    el.className = 'page';
+    el.id = 'page-mhome';
+    el.innerHTML =
+      '<div class="mh-head">' +
+        '<div class="mh-when" id="mh-when">—</div>' +
+        '<div class="mh-big" id="mh-total">฿0</div>' +
+        '<div class="mh-sub" id="mh-sub">กำลังโหลด…</div>' +
+        '<div class="mh-pick">' +
+          '<select id="mh-month"></select>' +
+          '<select id="mh-year"></select>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mh-mini">' +
+        '<div><div class="l">จำนวนบิล</div><div class="v" id="mh-bills">0</div></div>' +
+        '<div><div class="l">เฉลี่ย / บิล</div><div class="v" id="mh-avg">฿0</div></div>' +
+      '</div>' +
+      '<div class="mh-sect" id="mh-sect">ยอดขายรายสาขา</div>' +
+      '<div id="mh-list"></div>';
+    host.parentNode.insertBefore(el, host);
+
+    var m = el.querySelector('#mh-month');
+    m.innerHTML = TH_MONTH.map(function(n,i){
+      return i ? '<option value="'+String(i).padStart(2,'0')+'">'+n+'</option>' : '';
+    }).join('') + '<option value="">ทั้งปี</option>';
+    m.onchange = render;
+    el.querySelector('#mh-year').onchange = render;
+  }
+
+  function syncYears(){
+    var btY = document.getElementById('bt-year');
+    var mhY = document.getElementById('mh-year');
+    if (!btY || !mhY) return;
+    if (mhY.options.length !== btY.options.length) {
+      var keep = mhY.value;
+      mhY.innerHTML = btY.innerHTML;
+      if (keep && [].some.call(mhY.options, function(o){ return o.value === keep; })) mhY.value = keep;
+      else mhY.value = btY.value;
+    }
+  }
+
+  function fmt0(n){ return (Math.round(n||0)).toLocaleString('th-TH'); }
+
+  function render(){
+    buildPage();
+    if (typeof renderBranchTable !== 'function') return;
+    if (typeof _btFillFilters === 'function') { try { _btFillFilters(); } catch(e){} }
+    syncYears();
+
+    var mhM = document.getElementById('mh-month'), mhY = document.getElementById('mh-year');
+    var btM = document.getElementById('bt-month'),  btY = document.getElementById('bt-year');
+    if (!mhM || !btM) return;
+
+    if (!mhM.dataset.init) {
+      mhM.dataset.init = '1';
+      mhM.value = String(new Date().getMonth()+1).padStart(2,'0');
+      if (btY && mhY) mhY.value = btY.value;
+    }
+    btM.value = mhM.value;
+    if (btY && mhY && mhY.value) btY.value = mhY.value;
+
+    try { renderBranchTable(); } catch(e){ return; }
+
+    var rows = (typeof _btRows !== 'undefined' ? _btRows : []).filter(function(r){
+      return r.count > 0 || r.unpaid > 0;
+    }).sort(function(a,b){ return b.total - a.total; });
+
+    var grand  = rows.reduce(function(s,r){ return s + r.total; }, 0);
+    var bills  = rows.reduce(function(s,r){ return s + r.count; }, 0);
+    var unpaid = rows.reduce(function(s,r){ return s + r.unpaid; }, 0);
+
+    var mName = mhM.value ? TH_MONTH[+mhM.value] : 'ทั้งปี';
+    var yTxt  = mhY && mhY.value ? (+mhY.value + 543) : '';
+
+    document.getElementById('mh-when').textContent  = 'ยอดขาย · ' + mName + ' ' + yTxt;
+    document.getElementById('mh-total').textContent = '฿' + fmt0(grand);
+    document.getElementById('mh-sub').textContent   =
+      rows.filter(function(r){ return r.count > 0; }).length + ' สาขาที่มียอด' +
+      (unpaid > 0 ? '  ·  ค้างชำระ ฿' + fmt0(unpaid) : '');
+    document.getElementById('mh-bills').textContent = fmt0(bills);
+    document.getElementById('mh-avg').textContent   = '฿' + fmt0(bills ? grand/bills : 0);
+    document.getElementById('mh-sect').textContent  = 'ยอดขายรายสาขา — ' + rows.length + ' สาขา';
+
+    var list = document.getElementById('mh-list');
+    if (!rows.length) {
+      list.innerHTML = '<div class="mh-empty">ยังไม่มีบิลในเดือนนี้</div>';
+    } else {
+      list.innerHTML = rows.map(function(r,i){
+        var pct = r.target ? (r.total / r.target * 100) : null;
+        var w   = pct === null ? 0 : Math.max(0, Math.min(100, pct));
+        var cls = pct === null ? '' : (pct >= 70 ? '' : (pct >= 40 ? 'mid' : 'low'));
+        var avg = r.count ? r.total / r.count : 0;
+        return '<div class="mh-row">' +
+            '<div class="mh-top">' +
+              '<span class="mh-rank">' + (i+1) + '</span>' +
+              '<span class="mh-name">' + r.branch + '</span>' +
+              '<span class="mh-amt">฿' + fmt0(r.total) + '</span>' +
+            '</div>' +
+            (pct === null ? '' :
+              '<div class="mh-bar"><i class="' + cls + '" style="width:' + w + '%"></i></div>') +
+            '<div class="mh-meta">' +
+              '<span>' + r.count + ' บิล · เฉลี่ย ฿' + fmt0(avg) + '</span>' +
+              '<span>' +
+                (r.unpaid > 0 ? '<span class="mh-unpaid">ค้าง ฿' + fmt0(r.unpaid) + '</span>' : '') +
+                (pct === null ? '' : ' <span class="mh-pct">' + pct.toFixed(0) + '%</span>') +
+              '</span>' +
+            '</div>' +
+          '</div>';
+      }).join('');
+    }
+
+    var t = document.getElementById('pageTitle');
+    if (t) t.textContent = 'ยอดขายรายสาขา';
+  }
+  window.renderMHome = render;
+
+  /* ---- ต่อเข้ากับระบบหน้าเดิม ---- */
+  var _renderPage = window.renderPage;
+  window.renderPage = function(name){
+    if (name === 'mhome') { render(); return; }
+    return _renderPage.apply(this, arguments);
+  };
+
+  /* ---- ปุ่มแถบล่าง: เปลี่ยนปุ่มแรกเป็น "ยอดขาย" ---- */
+  function wireNav(){
+    buildPage();
+    var b = document.getElementById('mn-dashboard');
+    if (b && !b.dataset.mh) {
+      b.dataset.mh = '1';
+      b.setAttribute('onclick', "mobileNav('mhome',this)");
+      b.innerHTML = '<span class="mn-icon">💰</span><span>ยอดขาย</span>';
+    }
+  }
+
+  function start(){
+    wireNav();
+    if (isPhone()) { try { goPage('mhome'); } catch(e){} }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+
+  window.addEventListener('resize', function(){
+    var p = document.getElementById('page-mhome');
+    if (!isPhone() && p && p.classList.contains('active')) { try { goPage('dashboard'); } catch(e){} }
+  });
+})();
+</script>
 </body>
 </html>
