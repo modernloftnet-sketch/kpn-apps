@@ -1,9 +1,9 @@
 {
-  "name": "KPN House — ระบบเอกสาร",
+  "name": "KPN เอกสาร — The Built",
   "short_name": "KPN เอกสาร",
-  "description": "ออกใบเสนอราคา ใบกำกับภาษี ใบเสร็จ และใบวางบิล",
-  "start_url": "./kpn-invoice.html",
-  "id": "/kpn-apps/kpn-invoice.html",
+  "description": "ออกใบเสนอราคา ใบกำกับภาษี ใบเสร็จ และดูยอดขายรายสาขา",
+  "start_url": "./kpn-invoice.html?app=1",
+  "id": "/kpn-apps/kpn-doc-app",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
