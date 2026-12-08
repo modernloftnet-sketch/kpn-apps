@@ -1,13 +1,17 @@
-const CACHE = 'tb-ar-v1';
+const CACHE = 'tb-apps-v2';
 const SHELL = [
   './ar-track.html',
   './manifest.webmanifest',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './kpn-invoice.html',
+  './manifest-kpn.webmanifest',
+  './icon-kpn-192.png',
+  './icon-kpn-512.png'
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -30,6 +34,6 @@ self.addEventListener('fetch', e => {
         caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
         return res;
       })
-      .catch(() => caches.match(req).then(r => r || caches.match('./ar-track.html')))
+      .catch(() => caches.match(req))
   );
 });

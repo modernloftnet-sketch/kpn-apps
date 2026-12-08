@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KPN House &amp; Co — ระบบเอกสาร</title>
+<meta name="theme-color" content="#6b0f1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KPN เอกสาร">
+<link rel="apple-touch-icon" href="./icon-kpn-192.png">
+<link rel="icon" href="./icon-kpn-192.png">
+<link rel="manifest" href="./manifest-kpn.webmanifest">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -5927,5 +5935,65 @@ function exportBranchTableCsv() {
     </div>
   </div>
 </div>
+
+<!-- ═══ สิทธิ์การลบ: เฉพาะ korakot@ และ joy@ เท่านั้น ═══ -->
+<script>
+(function(){
+  var DEL_FNS = ['deleteDoc','deleteCustomer','deleteProduct','deleteProductCat',
+                 'deletePurchase','deletePurCat','deletePo','deleteExpense',
+                 'deleteStaff','deleteBranch','deleteBranchFromDB','deleteStaffFromDB'];
+  var DEL_IDS = ['purDeleteBtn','expDeleteBtn','branchDeleteBtn','staffDeleteBtn'];
+
+  function role(){
+    try { return window.currentRole || sessionStorage.getItem('kpn_role') || ''; }
+    catch(e){ return window.currentRole || ''; }
+  }
+  window.canDelete = function(){ return role() === 'owner'; };   /* owner = korakot, joy */
+
+  function deny(){
+    var m = '🔒 ลบได้เฉพาะ korakot และ จอย เท่านั้น';
+    if (typeof showToast === 'function') showToast(m); else alert(m);
+  }
+
+  /* 1) กันที่ตัวฟังก์ชัน — ต่อให้กดปุ่มได้ ก็ลบไม่ผ่าน */
+  DEL_FNS.forEach(function(fn){
+    var orig = window[fn];
+    if (typeof orig !== 'function') return;
+    window[fn] = function(){
+      if (!window.canDelete()) { deny(); return; }
+      return orig.apply(this, arguments);
+    };
+  });
+
+  /* 2) ซ่อนปุ่มลบทั้งหมดสำหรับคนที่ไม่ใช่เจ้าของ */
+  var styleEl = null;
+  function applyDeleteUi(){
+    var hide = !window.canDelete();
+    if (hide && !styleEl) {
+      var sel = DEL_FNS.map(function(f){ return '[onclick*="'+f+'"]'; })
+                .concat(DEL_IDS.map(function(i){ return '#'+i; })).join(',');
+      styleEl = document.createElement('style');
+      styleEl.id = '__noDelete';
+      styleEl.textContent = sel + '{display:none !important;}';
+      document.head.appendChild(styleEl);
+    } else if (!hide && styleEl) {
+      styleEl.remove(); styleEl = null;
+    }
+  }
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', applyDeleteUi);
+  else applyDeleteUi();
+  setInterval(applyDeleteUi, 1500);   /* เผื่อเพิ่งล็อกอินเสร็จ */
+})();
+</script>
+
+<!-- ═══ ติดตั้งเป็นแอปบนมือถือ ═══ -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  });
+}
+</script>
 </body>
 </html>
