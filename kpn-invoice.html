@@ -1039,7 +1039,7 @@ textarea { resize: vertical; min-height: 72px; }
         <div id="fin-filters-day" style="display:none;gap:12px;align-items:center;flex-wrap:wrap;">
           <input type="date" id="fin-filter-date" onchange="renderFinance()"
             style="border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:13px;font-family:'Sarabun',sans-serif;">
-          <button onclick="document.getElementById('fin-filter-date').value=new Date().toISOString().split('T')[0];renderFinance();"
+          <button onclick="document.getElementById('fin-filter-date').value=_today();renderFinance();"
             style="background:var(--navy);color:white;border:none;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;font-family:'Sarabun',sans-serif;">
             วันนี้
           </button>
@@ -1651,8 +1651,21 @@ function renderPage(name) {
 // ═══════════════════════════════════════════
 // FORMAT
 // ═══════════════════════════════════════════
+// --- Local-date helpers (timezone-safe) -------------------------
+// "2026-12-14" is parsed by JS as UTC midnight, which renders as the
+// PREVIOUS day on any machine west of UTC. _pd() parses it as local
+// midnight instead, so dates read the same in every timezone.
+function _pd(v){
+  if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return new Date(v + 'T00:00:00');
+  return new Date(v);
+}
+function _ymd(d){
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function _today(){ return _ymd(new Date()); }
+
 const fmt = n => '฿' + (n||0).toLocaleString('th-TH', {minimumFractionDigits:2,maximumFractionDigits:2});
-const fmtDate = d => d ? new Date(d).toLocaleDateString('th-TH',{year:'numeric',month:'short',day:'numeric'}) : '-';
+const fmtDate = d => d ? _pd(d).toLocaleDateString('th-TH',{year:'numeric',month:'short',day:'numeric'}) : '-';
 const typeLabel = t => ({quotation:'ใบเสนอราคา',invoice:'ใบกำกับภาษี',receipt:'ใบเสร็จรับเงิน',billing:'ใบวางบิล'})[t]||t;
 
 // ═══════════════════════════════════════════
@@ -1785,7 +1798,7 @@ function exportInvoiceExcel() {
   const a = document.createElement('a');
   const filterName = docFilter['invoice'] && docFilter['invoice'] !== 'all'
     ? '_' + (statusLabel[docFilter['invoice']] || docFilter['invoice']) : '';
-  const today = new Date().toISOString().split('T')[0];
+  const today = _today();
   a.href = URL.createObjectURL(blob);
   a.download = `ใบกำกับภาษี${filterName}_${today}.csv`;
   a.click();
@@ -1914,10 +1927,10 @@ async function openDocModal(type, doc=null) {
   document.getElementById('docEditId').value = doc ? doc.id : '';
 
   // Date
-  const today = new Date().toISOString().split('T')[0];
+  const today = _today();
   const due = new Date(); due.setDate(due.getDate()+30);
   document.getElementById('docDate').value = doc ? doc.date : today;
-  document.getElementById('docDueDate').value = doc ? doc.dueDate : due.toISOString().split('T')[0];
+  document.getElementById('docDueDate').value = doc ? doc.dueDate : _ymd(due);
   document.getElementById('docDueDateGroup').style.display = type==='receipt' ? 'none' : '';
 
   // Number
@@ -2592,7 +2605,7 @@ async function issueInstallmentInvoice(quotId, step) {
   const row = plan.find(p=>p.step===step);
   if (!row) return;
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = _today();
 
   const invNumber = getNextDocNumber('invoice');
   const amt = quot.total * row.pct / 100;
@@ -3392,7 +3405,7 @@ function togglePaidDate() {
   const isPaid = document.getElementById('purStatus').value === 'paid';
   document.getElementById('purPaidDateGroup').style.display = isPaid ? 'block' : 'none';
   if (isPaid && !document.getElementById('purPaidDate').value) {
-    document.getElementById('purPaidDate').value = new Date().toISOString().split('T')[0];
+    document.getElementById('purPaidDate').value = _today();
   }
 }
 
@@ -3411,7 +3424,7 @@ async function openPurchaseModal(id=null) {
   document.getElementById('purEditId').value = p ? p.id : '';
   document.getElementById('purModalTitle').textContent = p ? 'แก้ไขบิลซื้อ' : 'บันทึกบิลซื้อ';
   document.getElementById('purSupplier').value = p ? p.supplier : '';
-  document.getElementById('purDate').value = p ? p.date : new Date().toISOString().split('T')[0];
+  document.getElementById('purDate').value = p ? p.date : _today();
   document.getElementById('purDueDate').value = p ? (p.due_date||'') : '';
   document.getElementById('purDesc').value = p ? (p.description||p.description||'') : '';
   populatePurCats(p ? (p.cat||PUR_CATS[0].id) : PUR_CATS[0].id);
@@ -3444,7 +3457,7 @@ async function savePurchase() {
     amount,
     date: document.getElementById('purDate').value,
     status: document.getElementById('purStatus').value,
-    paid_date: document.getElementById('purStatus').value === 'paid' ? (document.getElementById('purPaidDate').value || new Date().toISOString().split('T')[0]) : null,
+    paid_date: document.getElementById('purStatus').value === 'paid' ? (document.getElementById('purPaidDate').value || _today()) : null,
     ref: document.getElementById('purRef').value,
     note: document.getElementById('purNote').value,
     photos: state.purPhotos,
@@ -3471,7 +3484,7 @@ async function deletePurchase() {
 function updatePayablesBadge() {
   var today = new Date(); today.setHours(0,0,0,0);
   var unpaid = (state.purchases||[]).filter(function(p){ return p.status==='unpaid'; });
-  var overdue = unpaid.filter(function(p){ return p.due_date && new Date(p.due_date)<today; });
+  var overdue = unpaid.filter(function(p){ return p.due_date && _pd(p.due_date)<today; });
   var badge = document.getElementById('payables-badge');
   if (!badge) return;
   if (overdue.length > 0) { badge.textContent=overdue.length; badge.style.background='#ef4444'; badge.style.display='inline-block'; }
@@ -3484,9 +3497,9 @@ async function markPurchasePaid(id) {
   if (!confirm('ยืนยันจ่ายบิลนี้แล้ว?')) return;
   try {
     setSyncStatus('saving');
-    await supaReq('PATCH','kpn_purchases',[{status:'paid', paid_date: new Date().toISOString().split('T')[0]}],'?id=eq.'+id);
+    await supaReq('PATCH','kpn_purchases',[{status:'paid', paid_date: _today()}],'?id=eq.'+id);
     var p = state.purchases.find(function(x){return x.id===id;});
-    if (p) { p.status = 'paid'; p.paid_date = new Date().toISOString().split('T')[0]; }
+    if (p) { p.status = 'paid'; p.paid_date = _today(); }
     setSyncStatus('ok');
     renderPayables();
     renderPurchases();
@@ -3511,14 +3524,14 @@ function renderPayables() {
   var today = new Date(); today.setHours(0,0,0,0);
   var soon = new Date(today); soon.setDate(soon.getDate()+7);
   var unpaid = state.purchases.filter(function(p){ return p.status==='unpaid'; });
-  var overdue = unpaid.filter(function(p){ return p.due_date && new Date(p.due_date)<today; }).sort(function(a,b){ return new Date(a.due_date)-new Date(b.due_date); });
-  var dueSoon = unpaid.filter(function(p){ return p.due_date && new Date(p.due_date)>=today && new Date(p.due_date)<=soon; }).sort(function(a,b){ return new Date(a.due_date)-new Date(b.due_date); });
+  var overdue = unpaid.filter(function(p){ return p.due_date && _pd(p.due_date)<today; }).sort(function(a,b){ return _pd(a.due_date)-_pd(b.due_date); });
+  var dueSoon = unpaid.filter(function(p){ return p.due_date && _pd(p.due_date)>=today && _pd(p.due_date)<=soon; }).sort(function(a,b){ return _pd(a.due_date)-_pd(b.due_date); });
   var noDue = unpaid.filter(function(p){ return !p.due_date; });
-  var future = unpaid.filter(function(p){ return p.due_date && new Date(p.due_date)>soon; });
+  var future = unpaid.filter(function(p){ return p.due_date && _pd(p.due_date)>soon; });
   var totalDebt = unpaid.reduce(function(s,p){ return s+(+p.amount||0); },0);
   var overdueAmt = overdue.reduce(function(s,p){ return s+(+p.amount||0); },0);
   function makeRow(p) {
-    var dd = p.due_date ? new Date(p.due_date) : null;
+    var dd = p.due_date ? _pd(p.due_date) : null;
     var isOvd = dd && dd < today;
     var isSoon2 = dd && dd>=today && dd<=soon;
     var days = dd ? Math.ceil((dd-today)/86400000) : null;
@@ -3636,7 +3649,7 @@ function openPoModal(id=null) {
   const poNums = (state.pos||[]).filter(p=>(p.number||'').startsWith(poMonthPrefix)).map(p=>+(p.number||'').split('-').pop()||0);
   const poMaxNum = poNums.length ? Math.max(...poNums) : 0;
   document.getElementById('poNumber').value = po ? po.number : `${poMonthPrefix}${String(poMaxNum+1).padStart(3,'0')}`;
-  document.getElementById('poDate').value = po ? po.date : new Date().toISOString().split('T')[0];
+  document.getElementById('poDate').value = po ? po.date : _today();
   document.getElementById('poDeliveryDate').value = po ? (po.delivery_date||'') : '';
   document.getElementById('poSupplier').value = po ? po.supplier : '';
   document.getElementById('poRefQT').value = po ? (po.ref_qt||'') : '';
@@ -3934,7 +3947,7 @@ async function openExpenseModal(id=null) {
   document.getElementById('expEditId').value = x ? x.id : '';
   document.getElementById('expModalTitle').textContent = x ? 'แก้ไขค่าใช้จ่าย' : 'บันทึกค่าใช้จ่าย';
   document.getElementById('expDesc').value = x ? (x.description||x.desc||'') : '';
-  document.getElementById('expDate').value = x ? x.date : new Date().toISOString().split('T')[0];
+  document.getElementById('expDate').value = x ? x.date : _today();
   populateExpCats(x ? (x.cat||'อื่นๆ') : 'อื่นๆ');
   document.getElementById('expAmount').value = x ? x.amount : '';
   document.getElementById('expPaidBy').value = x ? (x.paid_by||'') : '';
@@ -3984,9 +3997,9 @@ function renderExpenses() {
   const now = new Date();
   const thisM = now.getMonth(); const thisY = now.getFullYear();
   const lastM = thisM===0?11:thisM-1; const lastY = thisM===0?thisY-1:thisY;
-  const monthExp = state.expenses.filter(e=>{const d=new Date(e.date);return d.getMonth()===thisM&&d.getFullYear()===thisY;});
-  const lastMonthExp = state.expenses.filter(e=>{const d=new Date(e.date);return d.getMonth()===lastM&&d.getFullYear()===lastY;});
-  const yearExp = state.expenses.filter(e=>new Date(e.date).getFullYear()===thisY);
+  const monthExp = state.expenses.filter(e=>{const d=_pd(e.date);return d.getMonth()===thisM&&d.getFullYear()===thisY;});
+  const lastMonthExp = state.expenses.filter(e=>{const d=_pd(e.date);return d.getMonth()===lastM&&d.getFullYear()===lastY;});
+  const yearExp = state.expenses.filter(e=>_pd(e.date).getFullYear()===thisY);
   document.getElementById('exp-stat-month').textContent = fmt(monthExp.reduce((s,e)=>s+(+e.amount||0),0));
   document.getElementById('exp-stat-last').textContent = fmt(lastMonthExp.reduce((s,e)=>s+(+e.amount||0),0));
   document.getElementById('exp-stat-year').textContent = fmt(yearExp.reduce((s,e)=>s+(+e.amount||0),0));
@@ -4057,7 +4070,7 @@ function setFinMode(mode) {
     document.getElementById('fin-table-head').innerHTML = '<tr><th>วันที่</th><th>รายรับ</th><th>บิลซื้อ</th><th>ค่าใช้จ่าย</th><th>รายจ่ายรวม</th><th>กำไร</th><th>%กำไร</th></tr>';
     // set today if empty
     const dateEl = document.getElementById('fin-filter-date');
-    if(!dateEl.value) dateEl.value = new Date().toISOString().split('T')[0];
+    if(!dateEl.value) dateEl.value = _today();
   }
   renderFinance();
 }
@@ -4073,7 +4086,7 @@ function renderFinanceMonth() {
   const branchEl = document.getElementById('fin-filter-branch');
   if(!yearEl) return;
   // Populate year options
-  const years = [...new Set([...state.documents,...state.purchases,...state.expenses].map(x=>new Date(x.date||x.created_at||'2025').getFullYear()))].sort((a,b)=>b-a);
+  const years = [...new Set([...state.documents,...state.purchases,...state.expenses].map(x=>_pd(x.date||x.created_at||'2025').getFullYear()))].sort((a,b)=>b-a);
   const curYear = new Date().getFullYear();
   if(!years.includes(curYear)) years.unshift(curYear);
   if(yearEl.options.length===0) {
@@ -4096,7 +4109,7 @@ function renderFinanceMonth() {
   const byMonth = {};
   for(let m=1;m<=12;m++) byMonth[m]={income:0,purchase:0,expense:0};
   incDocs.forEach(d=>{
-    const dm=new Date(d.date||d.created_at);
+    const dm=_pd(d.date||d.created_at);
     if(dm.getFullYear()===selYear) {
       if(selCat && d.items) {
         // กระจาย d.total ตามสัดส่วน item — ตรวจทั้ง cat และ category field
@@ -4118,8 +4131,8 @@ function renderFinanceMonth() {
     }
   });
   if(!selBranch) {
-    state.purchases.forEach(p=>{ const dm=new Date(p.date); if(dm.getFullYear()===selYear) byMonth[dm.getMonth()+1].purchase+=(+p.amount||0); });
-    state.expenses.forEach(e=>{ const dm=new Date(e.date); if(dm.getFullYear()===selYear) byMonth[dm.getMonth()+1].expense+=(+e.amount||0); });
+    state.purchases.forEach(p=>{ const dm=_pd(p.date); if(dm.getFullYear()===selYear) byMonth[dm.getMonth()+1].purchase+=(+p.amount||0); });
+    state.expenses.forEach(e=>{ const dm=_pd(e.date); if(dm.getFullYear()===selYear) byMonth[dm.getMonth()+1].expense+=(+e.amount||0); });
   }
   const mNames=['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
   let totalInc=0,totalExp=0,totalPur=0;
@@ -4165,7 +4178,7 @@ function renderFinanceMonth() {
 function renderFinanceDay() {
   const dateEl = document.getElementById('fin-filter-date');
   if(!dateEl) return;
-  if(!dateEl.value) dateEl.value = new Date().toISOString().split('T')[0];
+  if(!dateEl.value) dateEl.value = _today();
   const selDate = dateEl.value; // 'YYYY-MM-DD'
   const selBranch = document.getElementById('fin-filter-branch')?.value || '';
   const selCat = document.getElementById('fin-filter-cat')?.value || '';
@@ -4282,7 +4295,7 @@ function renderFinChart() {
 
   // populate year
   const years = [...new Set([...state.documents,...state.purchases,...state.expenses]
-    .map(x => new Date(x.date||x.created_at||'2025').getFullYear()))].sort((a,b)=>b-a);
+    .map(x => _pd(x.date||x.created_at||'2025').getFullYear()))].sort((a,b)=>b-a);
   const curYear = new Date().getFullYear();
   if (!years.includes(curYear)) years.unshift(curYear);
   if (yearEl.options.length === 0) {
@@ -4295,8 +4308,8 @@ function renderFinChart() {
   // ใช้ d.total เป็นฐาน แล้วคำนวณสัดส่วนตาม items เพื่อให้ตรงกับ สรุปการเงิน
   const incCats = {};
   state.documents
-    .filter(d => d.type==='invoice' && d.status==='paid' && new Date(d.date||d.created_at).getFullYear()===selYear
-      && (!selMonth || new Date(d.date||d.created_at).getMonth()+1===selMonth))
+    .filter(d => d.type==='invoice' && d.status==='paid' && _pd(d.date||d.created_at).getFullYear()===selYear
+      && (!selMonth || _pd(d.date||d.created_at).getMonth()+1===selMonth))
     .forEach(d => {
       const docTotal = +d.total || 0;
       if (d.items && d.items.length) {
@@ -4316,13 +4329,13 @@ function renderFinChart() {
   // ── รายจ่าย: บิลซื้อ (แยกหมวด) + ค่าใช้จ่าย (แยกหมวด) ──
   const expCats = {};
   state.purchases
-    .filter(p => new Date(p.date).getFullYear()===selYear && (!selMonth||new Date(p.date).getMonth()+1===selMonth))
+    .filter(p => _pd(p.date).getFullYear()===selYear && (!selMonth||_pd(p.date).getMonth()+1===selMonth))
     .forEach(p => {
       const cat = getCatLabel(p.cat || p.category) || 'บิลซื้อ-อื่นๆ';
       expCats[cat] = (expCats[cat]||0) + (+p.amount||0);
     });
   state.expenses
-    .filter(e => new Date(e.date).getFullYear()===selYear && (!selMonth||new Date(e.date).getMonth()+1===selMonth))
+    .filter(e => _pd(e.date).getFullYear()===selYear && (!selMonth||_pd(e.date).getMonth()+1===selMonth))
     .forEach(e => {
       const cat = getCatLabel(e.cat) || 'อื่นๆ';
       expCats[cat] = (expCats[cat]||0) + (+e.amount||0);
@@ -4446,10 +4459,10 @@ function _finRenderExpBreakdown(selBranch, selYear, selMonth, selDay) {
   }
   const expCats={};
   state.expenses
-    .filter(e=>new Date(e.date).getFullYear()===selYear&&(!selMonth||new Date(e.date).getMonth()+1===selMonth))
+    .filter(e=>_pd(e.date).getFullYear()===selYear&&(!selMonth||_pd(e.date).getMonth()+1===selMonth))
     .forEach(e=>{const cat=getCatLabel(e.cat)||'อื่นๆ'; expCats[cat]=(expCats[cat]||0)+(+e.amount||0);});
   const purTotal=state.purchases
-    .filter(p=>new Date(p.date).getFullYear()===selYear&&(!selMonth||new Date(p.date).getMonth()+1===selMonth))
+    .filter(p=>_pd(p.date).getFullYear()===selYear&&(!selMonth||_pd(p.date).getMonth()+1===selMonth))
     .reduce((s,p)=>s+(+p.amount||0),0);
   if(purTotal>0) expCats['บิลซื้อ']=purTotal;
   const expTotal=Object.values(expCats).reduce((s,v)=>s+v,0)||1;
@@ -4772,7 +4785,7 @@ function getMonthSales(branch, year, month) {
       if (d.status !== 'paid') return false;         // เฉพาะที่ชำระแล้ว
       if (d.branch !== branch) return false;
       if (!d.date) return false;
-      const dt = new Date(d.date);
+      const dt = _pd(d.date);
       return dt.getFullYear() === year && (dt.getMonth()+1) === month;
     })
     .reduce((sum, d) => sum + (d.total||0), 0);
@@ -4820,7 +4833,7 @@ function renderCommissionPage() {
   const osResults = osStaff.map(s => {
     const myDocs = state.documents
       .filter(d => d.type==='invoice' && d.status==='paid' && d.salesperson===s.name)
-      .filter(d => { const dt=new Date(d.date||d.created_at); return dt.getFullYear()===selYear&&(!selMonth||dt.getMonth()+1===selMonth); });
+      .filter(d => { const dt=_pd(d.date||d.created_at); return dt.getFullYear()===selYear&&(!selMonth||dt.getMonth()+1===selMonth); });
     const mySales = myDocs.reduce((sum,d)=>sum+(+d.total||0),0);
     let osCommission = 0;
     myDocs.forEach(d => {
